@@ -123,6 +123,83 @@ export const AppProvider = ({ children }) => {
     return newBooking;
   };
 
+  const updateUser = (updatedUserData) => {
+    return new Promise((resolve, reject) => {
+      setTimeout(() => {
+        try {
+          // Проверка email на уникальность (если он изменился)
+          if (updatedUserData.email !== user.email) {
+            const emailExists = users.find(u => 
+              u.id !== updatedUserData.id && 
+              u.email.toLowerCase() === updatedUserData.email.toLowerCase()
+            );
+            if (emailExists) {
+              reject(new Error('Этот email уже используется другим пользователем'));
+              return;
+            }
+          }
+  
+          // Обновление в массиве пользователей
+          const updatedUsers = users.map(u => 
+            u.id === updatedUserData.id ? updatedUserData : u
+          );
+          setUsers(updatedUsers);
+          
+          // Обновление текущего пользователя
+          setUser(updatedUserData);
+          
+          resolve(updatedUserData);
+        } catch (error) {
+          reject(error);
+        }
+      }, 1000);
+    });
+  };
+  
+  const cancelBooking = (bookingId) => {
+    return new Promise((resolve, reject) => {
+      setTimeout(() => {
+        try {
+          const booking = bookings.find(b => b.id === bookingId);
+          
+          if (!booking) {
+            reject(new Error('Бронирование не найдено'));
+            return;
+          }
+  
+          if (booking.status !== 'confirmed') {
+            reject(new Error('Можно отменить только подтвержденные бронирования'));
+            return;
+          }
+  
+          // Обновляем статус бронирования
+          const updatedBookings = bookings.map(b => 
+            b.id === bookingId ? { ...b, status: 'cancelled' } : b
+          );
+          setBookings(updatedBookings);
+          
+          resolve({ success: true });
+        } catch (error) {
+          reject(error);
+        }
+      }, 1000);
+    });
+  };
+  
+  const deleteBooking = (bookingId) => {
+    return new Promise((resolve, reject) => {
+      setTimeout(() => {
+        try {
+          const updatedBookings = bookings.filter(b => b.id !== bookingId);
+          setBookings(updatedBookings);
+          resolve({ success: true });
+        } catch (error) {
+          reject(error);
+        }
+      }, 1000);
+    });
+  };
+
   const mockComputers = [
     {
       id: 1, name: "Gaming Station #1", category: "premium",
@@ -132,7 +209,7 @@ export const AppProvider = ({ children }) => {
     {
       id: 2, name: "Gaming Station #2", category: "standard",
       specifications: { cpu: "Intel i7-11700K", gpu: "RTX 3070", ram: "16GB DDR4", monitor: "24\" 144Hz" },
-      pricePerHour: 200, status: "occupied", image: defaultPcImg
+      pricePerHour: 200, status: "available", image: defaultPcImg
     },
     {
       id: 3, name: "Gaming Station #3", category: "premium",
@@ -155,8 +232,20 @@ export const AppProvider = ({ children }) => {
 
   return (
     <AppContext.Provider value={{
-      currentPage, navigate, user, bookings, users, login, register, logout, addBooking,
-      computers: mockComputers, services: mockServices
+      currentPage, 
+      navigate, 
+      user, 
+      bookings, 
+      users, 
+      login, 
+      register, 
+      logout, 
+      addBooking,
+      updateUser,
+      cancelBooking,
+      deleteBooking,
+      computers: mockComputers, 
+      services: mockServices
     }}>
       {children}
     </AppContext.Provider>

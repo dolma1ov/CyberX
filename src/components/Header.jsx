@@ -11,7 +11,8 @@ import {
   Monitor, 
   Calendar,
   Menu,
-  X
+  X,
+  Save
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 

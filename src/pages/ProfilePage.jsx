@@ -1,21 +1,25 @@
+// pages/ProfilePage.js - ПОЛНАЯ ВЕРСИЯ С РЕДАКТИРОВАНИЕМ
 import React, { useState } from 'react';
 import { 
-  User, 
-  Calendar, 
-  Star, 
-  Clock, 
-  CreditCard, 
-  Settings, 
-  Gift,
-  CheckCircle,
-  XCircle,
-  Eye
+  User, Calendar, Star, Clock, CreditCard, Settings, Gift,
+  CheckCircle, XCircle, Eye, Save, X, Edit, Mail, Phone
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 
 const ProfilePage = () => {
-  const { user, bookings, navigate } = useApp();
+  const { user, bookings, navigate, updateUser, cancelBooking } = useApp();
   const [activeTab, setActiveTab] = useState('overview');
+  const [isEditing, setIsEditing] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [editData, setEditData] = useState({
+    email: user?.email || '',
+    phone: user?.phone || ''
+  });
+  const [notifications, setNotifications] = useState({
+    emailNotifications: true,
+    smsNotifications: true,
+    promoNotifications: true
+  });
 
   if (!user) {
     return (
@@ -70,6 +74,52 @@ const ProfilePage = () => {
   };
 
   const bonusLevel = getBonusLevel(user.bonusPoints);
+
+  // Обработка редактирования профиля
+  const handleEditChange = (e) => {
+    setEditData({
+      ...editData,
+      [e.target.name]: e.target.value
+    });
+  };
+
+  const handleSaveProfile = async () => {
+    setIsSaving(true);
+    try {
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      await updateUser({
+        ...user,
+        email: editData.email,
+        phone: editData.phone
+      });
+      setIsEditing(false);
+      alert('Профиль успешно обновлен!');
+    } catch (error) {
+      alert('Ошибка при сохранении: ' + error.message);
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleCancelEdit = () => {
+    setEditData({
+      email: user.email,
+      phone: user.phone
+    });
+    setIsEditing(false);
+  };
+
+  // Обработка отмены бронирования
+  const handleCancelBooking = async (bookingId) => {
+    if (!window.confirm('Вы уверены, что хотите отменить это бронирование?')) return;
+    
+    try {
+      await cancelBooking(bookingId);
+      alert('Бронирование успешно отменено');
+    } catch (error) {
+      alert('Ошибка при отмене: ' + error.message);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-gray-900 text-white py-8">
@@ -165,12 +215,11 @@ const ProfilePage = () => {
         <div>
           {activeTab === 'overview' && (
             <div className="space-y-6">
-              {/* Recent Activity */}
               <div className="bg-gray-800 rounded-xl p-6 border border-gray-700">
                 <h3 className="text-xl font-bold mb-4">Последняя активность</h3>
                 {userBookings.length > 0 ? (
                   <div className="space-y-4">
-                    {userBookings.slice(0, 3).map(booking => {
+                    {userBookings.slice(-3).reverse().map(booking => {
                       const badge = getStatusBadge(booking.status);
                       return (
                         <div key={booking.id} className="flex items-center justify-between p-4 bg-gray-900 rounded-lg">
@@ -249,7 +298,10 @@ const ProfilePage = () => {
                               Подробнее
                             </button>
                             {booking.status === 'confirmed' && (
-                              <button className="px-3 py-1 bg-red-600 hover:bg-red-700 rounded text-sm transition-colors">
+                              <button 
+                                onClick={() => handleCancelBooking(booking.id)}
+                                className="px-3 py-1 bg-red-600 hover:bg-red-700 rounded text-sm transition-colors"
+                              >
                                 Отменить
                               </button>
                             )}
@@ -277,7 +329,7 @@ const ProfilePage = () => {
 
           {activeTab === 'bonuses' && (
             <div className="space-y-6">
-              {/* Bonus Level Progress */}
+              {/* Bonus Progress */}
               <div className="bg-gray-800 rounded-xl p-6 border border-gray-700">
                 <h3 className="text-xl font-bold mb-4">Бонусная программа</h3>
                 <div className="flex items-center justify-between mb-4">
@@ -299,7 +351,7 @@ const ProfilePage = () => {
                     </div>
                     <div className="w-full bg-gray-700 rounded-full h-2">
                       <div 
-                        className="bg-gradient-to-r from-cyan-400 to-blue-400 h-2 rounded-full"
+                        className="bg-gradient-to-r from-cyan-400 to-blue-400 h-2 rounded-full transition-all duration-500"
                         style={{ width: `${(user.bonusPoints / bonusLevel.next) * 100}%` }}
                       ></div>
                     </div>
@@ -310,7 +362,7 @@ const ProfilePage = () => {
                 )}
               </div>
 
-              {/* Bonus Rules */}
+              {/* How to earn */}
               <div className="bg-gray-800 rounded-xl p-6 border border-gray-700">
                 <h3 className="text-xl font-bold mb-4">Как получать бонусы</h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -395,8 +447,21 @@ const ProfilePage = () => {
 
           {activeTab === 'settings' && (
             <div className="bg-gray-800 rounded-xl p-6 border border-gray-700">
-              <h3 className="text-xl font-bold mb-6">Настройки профиля</h3>
+              <div className="flex justify-between items-center mb-6">
+                <h3 className="text-xl font-bold">Настройки профиля</h3>
+                {!isEditing && (
+                  <button 
+                    onClick={() => setIsEditing(true)}
+                    className="flex items-center gap-2 bg-cyan-600 hover:bg-cyan-700 px-4 py-2 rounded-lg transition-colors"
+                  >
+                    <Edit size={16} />
+                    Редактировать
+                  </button>
+                )}
+              </div>
+
               <div className="space-y-6">
+                {/* Personal Info */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div>
                     <label className="block text-sm font-medium mb-2">Имя пользователя</label>
@@ -404,65 +469,118 @@ const ProfilePage = () => {
                       type="text" 
                       value={user.username}
                       disabled
-                      className="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-3 text-gray-400"
+                      className="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-3 text-gray-400 cursor-not-allowed"
                     />
                     <p className="text-xs text-gray-500 mt-1">Имя пользователя нельзя изменить</p>
                   </div>
+
                   <div>
                     <label className="block text-sm font-medium mb-2">Email</label>
-                    <input 
-                      type="email" 
-                      value={user.email || ''}
-                      className="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-3 text-white
-                               focus:ring-2 focus:ring-cyan-500 focus:border-transparent"
-                    />
+                    <div className="relative">
+                      <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={20} />
+                      <input 
+                        type="email" 
+                        name="email"
+                        value={isEditing ? editData.email : user.email}
+                        onChange={handleEditChange}
+                        disabled={!isEditing}
+                        className={`w-full bg-gray-700 border border-gray-600 rounded-lg pl-12 pr-4 py-3 text-white
+                                 ${!isEditing ? 'cursor-not-allowed' : 'focus:ring-2 focus:ring-cyan-500 focus:border-transparent'}`}
+                      />
+                    </div>
                   </div>
+
                   <div>
                     <label className="block text-sm font-medium mb-2">Телефон</label>
-                    <input 
-                      type="tel" 
-                      value={user.phone || ''}
-                      className="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-3 text-white
-                               focus:ring-2 focus:ring-cyan-500 focus:border-transparent"
-                    />
+                    <div className="relative">
+                      <Phone className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={20} />
+                      <input 
+                        type="tel" 
+                        name="phone"
+                        value={isEditing ? editData.phone : user.phone}
+                        onChange={handleEditChange}
+                        disabled={!isEditing}
+                        className={`w-full bg-gray-700 border border-gray-600 rounded-lg pl-12 pr-4 py-3 text-white
+                                 ${!isEditing ? 'cursor-not-allowed' : 'focus:ring-2 focus:ring-cyan-500 focus:border-transparent'}`}
+                      />
+                    </div>
                   </div>
+
                   <div>
                     <label className="block text-sm font-medium mb-2">Дата регистрации</label>
                     <input 
                       type="text" 
                       value={new Date(user.registrationDate || Date.now()).toLocaleDateString('ru-RU')}
                       disabled
-                      className="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-3 text-gray-400"
+                      className="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-3 text-gray-400 cursor-not-allowed"
                     />
                   </div>
                 </div>
 
+                {/* Notifications */}
                 <div className="border-t border-gray-700 pt-6">
                   <h4 className="font-semibold mb-4">Уведомления</h4>
                   <div className="space-y-3">
                     <label className="flex items-center">
-                      <input type="checkbox" className="mr-3" defaultChecked />
+                      <input 
+                        type="checkbox" 
+                        checked={notifications.emailNotifications}
+                        onChange={(e) => setNotifications({...notifications, emailNotifications: e.target.checked})}
+                        className="mr-3" 
+                      />
                       <span>Email уведомления о бронированиях</span>
                     </label>
                     <label className="flex items-center">
-                      <input type="checkbox" className="mr-3" defaultChecked />
+                      <input 
+                        type="checkbox" 
+                        checked={notifications.smsNotifications}
+                        onChange={(e) => setNotifications({...notifications, smsNotifications: e.target.checked})}
+                        className="mr-3" 
+                      />
                       <span>SMS напоминания</span>
                     </label>
                     <label className="flex items-center">
-                      <input type="checkbox" className="mr-3" defaultChecked />
+                      <input 
+                        type="checkbox" 
+                        checked={notifications.promoNotifications}
+                        onChange={(e) => setNotifications({...notifications, promoNotifications: e.target.checked})}
+                        className="mr-3" 
+                      />
                       <span>Уведомления о турнирах и акциях</span>
                     </label>
                   </div>
                 </div>
 
-                <div className="flex gap-4 pt-6">
-                  <button className="bg-cyan-600 hover:bg-cyan-700 text-white px-6 py-2 rounded-lg transition-colors">
-                    Сохранить изменения
-                  </button>
-                  <button className="border border-gray-600 text-gray-300 hover:border-gray-500 px-6 py-2 rounded-lg transition-colors">
-                    Отменить
-                  </button>
-                </div>
+                {/* Action Buttons */}
+                {isEditing && (
+                  <div className="flex gap-4 pt-6 border-t border-gray-700">
+                    <button 
+                      onClick={handleSaveProfile}
+                      disabled={isSaving}
+                      className="flex items-center gap-2 bg-green-600 hover:bg-green-700 disabled:bg-gray-600 text-white px-6 py-2 rounded-lg transition-colors"
+                    >
+                      {isSaving ? (
+                        <>
+                          <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                          Сохранение...
+                        </>
+                      ) : (
+                        <>
+                          <Save size={16} />
+                          Сохранить изменения
+                        </>
+                      )}
+                    </button>
+                    <button 
+                      onClick={handleCancelEdit}
+                      disabled={isSaving}
+                      className="flex items-center gap-2 border border-gray-600 text-gray-300 hover:border-gray-500 px-6 py-2 rounded-lg transition-colors"
+                    >
+                      <X size={16} />
+                      Отменить
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
           )}
